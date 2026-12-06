@@ -13,11 +13,14 @@ def element_counts(l: List[Int]) -> Dict[Int, Int]:
         hashmap[e] = hashmap.get(e, 0) + 1
     return hashmap^
 
-def sorted_counts(ec: Dict[Int, Int]) -> List[Tuple[Int, Int]]:
+def sorted_counts(ec: Dict[Int, Int], ascending: Bool = True) -> List[Tuple[Int, Int]]:
     var pairs: List[Tuple[Int, Int]] = []
     for entry in ec.items():
         pairs.append((entry.value, entry.key))
-    sort(pairs)          # ascending by count, ties by element
+    if ascending:
+        sort(pairs)
+    else:
+        sort(pairs, lambda (a: Tuple[Int, Int], b: Tuple[Int, Int]) -> Bool: a > b)
     return pairs^
 
 def top_n(sorted_pairs: List[Tuple[Int, Int]], n: Int) -> List[Tuple[Int, Int]]:
@@ -34,11 +37,12 @@ def multiply_values(pairs: List[Tuple[Int, Int]]) -> Int:
 
 def main() raises:
     print("Hello, world!")
+    # var l = read_numbers("Day1/sampleinput")
     var l = read_numbers("Day1/actual_test_input")
     var ec: Dict[Int, Int] = element_counts(l)
     print(ec)
-    var sorted_tuple = sorted_counts(ec)
-    print(sorted_tuple)
+    var sorted_tuple = sorted_counts(ec, False)
+    # print(sorted_tuple)
     var top_n_tuples = top_n(sorted_tuple, 3)
     print(top_n_tuples)
     var answer = multiply_values(top_n_tuples)
