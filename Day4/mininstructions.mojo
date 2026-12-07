@@ -1,4 +1,4 @@
-from std.sys import argv, exit
+from std.sys import argv
 
 def read_lines(path: String) raises -> List[String]:
     var lines: List[String] = []
@@ -9,48 +9,35 @@ def read_lines(path: String) raises -> List[String]:
         lines.append(String(line))
     return lines^
 
-def fit_short_instructions(short: List[String], full_instructions: List[String]) -> Bool:
-    var i = 0
-    for l in full_instructions:
-        if l == short[i] or l == "?":
-            i += 1
-            if i == len(short):
-                i = 0
-        else:
-            return False 
-    return True
+def to_chars(instructions: String) -> List[String]:
+    var chars: List[String] = []
+    for c in instructions:
+        chars.append(String(c))
+    return chars^
 
-
-def combination(possible_letters: List[String], length: Int) -> List[List[String]]:
-    var res: List[List[String]] = []
-    if length == 0:
-        res.append(List[String]())
-        return res^
-    for prefix in combination(possible_letters, length - 1):
-        for c in possible_letters:
-            var candidate = prefix.copy()
-            candidate.append(c)
-            res.append(candidate^)
-    return res^
-
+def has_conflict(chars: List[String], length: Int) -> Bool:
+    # Every slot (position mod length) must hold a single known letter.
+    var reps: List[String] = []
+    for _ in range(length):
+        reps.append("?")
+    for i in range(len(chars)):
+        var c = chars[i]
+        if c == "?":
+            continue
+        var r = reps[i % length]
+        if r == "?":
+            reps[i % length] = c
+        elif r != c:
+            return True
+    return False
 
 def min_instructions(instructions: String) -> Int:
-    # Day 4 per-line scoring goes here; one line is one problem.
-    var split_instructions: List[String] = []
-    for c in instructions:
-        split_instructions.append(String(c))
-    var possible_letters: List[String] = ["r", "o", "y", "g", "b", "v"]
-    for i in range(1, len(split_instructions)):
-        # try all possible combination to see if works
-        for one_try in combination(possible_letters, i):
-            if fit_short_instructions(one_try, split_instructions):
-                return i
-            # if it works, we return. 
-            else:
-                pass
-            # if it does not we allow higher number of instructions
-    # No shorter period: the whole line is its own instruction sequence.
-    return len(split_instructions)
+    # Shortest prefix-period; a length works iff no slot conflicts.
+    var chars: List[String] = to_chars(instructions)
+    for try_instruction_length in range(1, len(chars)):
+        if not has_conflict(chars, try_instruction_length):
+            return try_instruction_length
+    return len(chars)
 
 def main() raises:
     var path = "Day4/sample1"
@@ -64,3 +51,6 @@ def main() raises:
         print(line, "->", score)
         total += score
     print(total)
+    # Part 2: removing the newlines leaves one long barcode.
+    var barcode = "".join(lines)
+    print("part2:", min_instructions(barcode))
