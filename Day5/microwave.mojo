@@ -10,13 +10,17 @@ struct Microwave(ImplicitlyCopyable, Movable):
 
     def append_or_replace(mut self, n: Int):
         # [A]
-        if self.value == 0:
-            self.value = n
-        else:
-            self.value = self.value * 10 + n
+        var result = n if self.value == 0 else self.value * 10 + n
+        if result > 9999:
+            return
+        self.value = result
 
     def multiply(mut self, n: Int):
-        self.value *= n
+        # A button that would push the display past four digits does nothing.
+        var result = self.value * n
+        if result > 9999:
+            return
+        self.value = result
 
     def divide(mut self, n: Int):
         # `//` floors toward negative infinity; `/` would truncate toward zero.
@@ -37,6 +41,8 @@ struct Microwave(ImplicitlyCopyable, Movable):
             result += (remaining % 8) * place
             place *= 10
             remaining //= 8
+        if result > 9999:
+            return
         self.value = result
 
     def substitute(mut self, a: Int, b: Int) raises:
@@ -168,6 +174,65 @@ def search_sequences(
     return results^
 
 
+def bfs_sequences(
+    buttons: List[Tuple[String, Int, Int]],
+    max_presses: Int,
+) raises -> List[Tuple[Int, List[Tuple[String, Int, Int]]]]:
+    """BFS over display values: every reachable nonzero value with a shortest
+    button sequence, ordered by value.
+
+    Unlike `search_sequences`, the depth is a runtime parameter, and the work is
+    bounded by the number of display states (0..9999), not by `len(buttons) **
+    max_presses`.
+    """
+    # dist = minimum presses; prev_* rebuild one shortest sequence.
+    var dist: Dict[Int, Int] = {0: 0}
+    var prev_value: Dict[Int, Int] = {}
+    var prev_button: Dict[Int, Int] = {}
+    var queue: List[Int] = [0]
+    var head = 0
+
+    while head < len(queue):
+        var value = queue[head]
+        head += 1
+        var depth = dist[value]
+        if depth == max_presses:
+            continue
+        for b in range(len(buttons)):
+            var m = Microwave(value)
+            apply_button(m, buttons[b])
+            var next_value = m.value
+            if next_value in dist:
+                # Already reached, including no-op/self-loop buttons.
+                continue
+            dist[next_value] = depth + 1
+            prev_value[next_value] = value
+            prev_button[next_value] = b
+            queue.append(next_value)
+
+    var values: List[Int] = []
+    for value in dist:
+        if value != 0:
+            values.append(value)
+    sort(Span(values))
+
+    var results: List[Tuple[Int, List[Tuple[String, Int, Int]]]] = []
+    for value in values:
+        # Walk parents back to 0, then flip the chain into press order.
+        var reversed: List[Tuple[String, Int, Int]] = []
+        var current = value
+        while current != 0:
+            reversed.append(buttons[prev_button[current]])
+            current = prev_value[current]
+
+        var seq: List[Tuple[String, Int, Int]] = []
+        var count = len(reversed)
+        for i in range(count):
+            seq.append(reversed[count - 1 - i])
+        results.append((value, seq^))
+    return results^
+
+
 def read_buttons(path: String) raises -> List[String]:
     var buttons: List[String] = []
     var contents = open(path, "r").read()
@@ -189,7 +254,7 @@ def main() raises:
     for text in raw:
         buttons.append(parse_button(text))
 
-    var results = search_sequences(buttons)
+    var results = bfs_sequences(buttons, 10000)
     var total = 0
     for entry in results:
         var line = String(entry[0]) + ": "
