@@ -6,5 +6,11 @@ version = "0.1.0"
 
 [tasks]
 
+[activation.env]
+# CLT's xcrun resolves MacOSX27.0.sdk, whose libSystem tbd lists
+# arm64e.x1-macos, which CLT's ld (ld-1267) cannot parse. The MacOSX.sdk
+# symlink tracks the SDK matching the installed toolchain and links fine.
+SDKROOT = "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk"
+
 [dependencies]
 mojo = ">=1.2.0,<2"
